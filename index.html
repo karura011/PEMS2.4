@@ -1,0 +1,1775 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PEMS v2.4 | PEFA Grid Engine · KEPCO Live API · 6 변전소 · 새만금 보강대기 감지</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=IBM+Plex+Sans+KR:wght@300;400;500;600;700&family=Bebas+Neue&display=swap');
+
+  :root {
+    --bg:         #07090c;
+    --bg-2:       #0a0d12;
+    --surface:    #0d1117;
+    --surface-2:  #11171f;
+    --surface-3:  #161e28;
+    --surface-4:  #1c2632;
+    --border:     #1b232e;
+    --border-2:   #27313e;
+    --border-3:   #3a4759;
+    --text:       #dfe6ee;
+    --text-mid:   #8b97a6;
+    --text-dim:   #525c69;
+    --text-faint: #2d3742;
+    --cyan:       #5eead4;
+    --cyan-dim:   #134e4a;
+    --cyan-bg:    rgba(94,234,212,0.07);
+    --blue:       #60a5fa;
+    --blue-dim:   #1e3a5f;
+    --blue-bg:    rgba(96,165,250,0.07);
+    --amber:      #fbbf24;
+    --amber-dim:  #5a3e0a;
+    --amber-bg:   rgba(251,191,36,0.07);
+    --green:      #4ade80;
+    --green-dim:  #0f3d24;
+    --green-bg:   rgba(74,222,128,0.07);
+    --red:        #f87171;
+    --red-dim:    #4a1414;
+    --red-bg:     rgba(248,113,113,0.08);
+    --purple:     #c084fc;
+    --purple-dim: #3d2966;
+    --purple-bg:  rgba(192,132,252,0.08);
+    --orange:     #fb923c;
+    --orange-bg:  rgba(251,146,60,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: var(--bg); color: var(--text);
+    font-family: 'IBM Plex Sans KR', -apple-system, sans-serif;
+    font-size: 13px; line-height: 1.5;
+    min-height: 100vh; overflow-x: hidden;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(192,132,252,0.05), transparent),
+      radial-gradient(ellipse 60% 50% at 95% 110%, rgba(94,234,212,0.04), transparent);
+  }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+  .display { font-family: 'Bebas Neue', sans-serif; letter-spacing: 0.04em; }
+
+  body::before {
+    content: ''; position: fixed; inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(255,255,255,0.008) 2px, rgba(255,255,255,0.008) 3px);
+    pointer-events: none; z-index: 9999;
+  }
+
+  .status-bar {
+    background: linear-gradient(180deg, #0d1117 0%, #0a0d12 100%);
+    border-bottom: 1px solid var(--border);
+    height: 32px; display: flex; align-items: center;
+    padding: 0 18px; gap: 18px;
+    font-family: 'JetBrains Mono', monospace; font-size: 10px;
+    color: var(--text-dim); letter-spacing: 0.08em;
+    position: relative; z-index: 50;
+  }
+  .status-bar .live { display: inline-flex; align-items: center; gap: 6px; color: var(--green); font-weight: 600; }
+  .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); animation: pulse-dot 1.8s infinite; }
+  @keyframes pulse-dot { 0%, 100% { opacity: 1; transform: scale(1);} 50% { opacity: 0.4; transform: scale(0.85);} }
+  .status-divider { width: 1px; height: 14px; background: var(--border-2); }
+  .status-bar .right { margin-left: auto; display: flex; align-items: center; gap: 18px; }
+  .status-bar b { color: var(--text-mid); font-weight: 600; }
+
+  .header {
+    background: linear-gradient(180deg, var(--surface) 0%, var(--bg-2) 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 24px;
+    display: flex; align-items: center; gap: 24px;
+    position: relative;
+  }
+  .header::after {
+    content: ''; position: absolute; bottom: -1px; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--purple), transparent);
+    opacity: 0.4;
+  }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand-mark {
+    width: 44px; height: 44px;
+    border: 1px solid var(--purple-dim);
+    background:
+      linear-gradient(135deg, var(--purple-bg) 0%, transparent 100%),
+      var(--surface-3);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Bebas Neue', sans-serif; font-size: 22px;
+    color: var(--purple);
+    position: relative;
+  }
+  .brand-title {
+    font-size: 17px; font-weight: 700; letter-spacing: -0.01em; color: var(--text);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .brand-title .ver {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px;
+    color: var(--purple); font-weight: 600;
+    border: 1px solid var(--purple-dim); padding: 2px 7px; border-radius: 2px;
+    background: var(--purple-bg);
+  }
+  .brand-sub {
+    font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--text-dim);
+    letter-spacing: 0.18em; text-transform: uppercase; margin-top: 4px;
+  }
+  .brand-sub b { color: var(--cyan); font-weight: 600; }
+
+  .header-actions { margin-left: auto; display: flex; gap: 10px; }
+  .btn {
+    background: var(--surface-3); border: 1px solid var(--border-2); color: var(--text-mid);
+    font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700;
+    letter-spacing: 0.12em; padding: 9px 14px; border-radius: 2px;
+    cursor: pointer; transition: all 0.15s; display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn:hover { border-color: var(--border-3); color: var(--text); background: var(--surface-4); }
+  .btn-primary { background: var(--purple-bg); border-color: var(--purple-dim); color: var(--purple); }
+  .btn-primary:hover { background: var(--purple); color: var(--bg); border-color: var(--purple); box-shadow: 0 0 20px rgba(192,132,252,0.35); }
+
+  .main { display: grid; grid-template-columns: 360px 1fr; gap: 0; min-height: calc(100vh - 32px - 80px); }
+  .sidebar { background: var(--bg-2); border-right: 1px solid var(--border); padding: 12px; overflow-y: auto; }
+  .content { padding: 12px; }
+
+  .panel {
+    background: var(--surface); border: 1px solid var(--border);
+    margin-bottom: 12px; position: relative;
+  }
+  .panel-hdr {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 14px; border-bottom: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700;
+    letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-mid);
+    background: linear-gradient(180deg, var(--surface-2) 0%, var(--surface) 100%);
+  }
+  .panel-hdr .num {
+    color: var(--purple); font-weight: 800;
+    background: var(--purple-bg); padding: 2px 6px; border-radius: 2px;
+    border: 1px solid var(--purple-dim);
+  }
+  .panel-hdr .tag {
+    margin-left: auto; padding: 2px 8px; border-radius: 2px;
+    font-size: 8px; letter-spacing: 0.15em;
+    border: 1px solid var(--border-2); color: var(--text-dim);
+    background: var(--bg-2);
+  }
+  .tag-policy { color: var(--cyan); border-color: var(--cyan-dim); background: var(--cyan-bg); }
+  .tag-assume { color: var(--amber); border-color: var(--amber-dim); background: var(--amber-bg); }
+  .tag-mfa    { color: var(--purple); border-color: var(--purple-dim); background: var(--purple-bg); }
+  .tag-geo    { color: var(--blue); border-color: var(--blue-dim); background: var(--blue-bg); }
+  .tag-live   { color: var(--green); border-color: var(--green-dim); background: var(--green-bg); }
+  .tag-scen   { color: var(--orange); border-color: rgba(251,146,60,0.3); background: var(--orange-bg); }
+
+  .field { padding: 11px 14px; border-bottom: 1px solid var(--border); }
+  .field:last-child { border-bottom: none; }
+  .field-row { display: flex; align-items: center; gap: 10px; }
+  .field-label { flex: 1; font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-mid); letter-spacing: 0.05em; text-transform: uppercase; font-weight: 500; }
+  .field-hint { margin-top: 6px; font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--text-faint); letter-spacing: 0.04em; line-height: 1.5; }
+  .field-unit { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-dim); }
+  .field input[type="number"] {
+    background: transparent; border: none; border-bottom: 1px solid var(--border-2);
+    color: var(--purple); font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700;
+    width: 80px; text-align: right; padding: 3px 6px; outline: none;
+    transition: border-color 0.15s;
+  }
+  .field input[type="number"]:focus { border-color: var(--purple); }
+  .field input[type="number"].assumption { color: var(--amber); }
+
+  select {
+    background: var(--surface-3); border: 1px solid var(--border-2); color: var(--purple);
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600;
+    padding: 7px 28px 7px 10px; border-radius: 2px; outline: none; cursor: pointer; width: 100%;
+    appearance: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'><path d='M2 4 L5 7 L8 4' stroke='%23c084fc' stroke-width='1.4' fill='none'/></svg>");
+    background-repeat: no-repeat; background-position: right 10px center;
+  }
+  select:hover { border-color: var(--purple-dim); }
+
+  .toggle-row {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 11px 14px; border-bottom: 1px solid var(--border); cursor: pointer;
+    transition: background 0.15s;
+  }
+  .toggle-row:hover { background: var(--surface-2); }
+  .toggle-row:last-child { border-bottom: none; }
+  .toggle-row input { display: none; }
+  .toggle-box {
+    width: 14px; height: 14px; border: 1px solid var(--border-3); border-radius: 2px;
+    flex-shrink: 0; margin-top: 2px; position: relative; transition: all 0.15s;
+  }
+  .toggle-row input:checked + .toggle-box { background: var(--cyan); border-color: var(--cyan); box-shadow: 0 0 8px rgba(94,234,212,0.4); }
+  .toggle-row input:checked + .toggle-box::after {
+    content: ''; position: absolute; left: 3px; top: 0px;
+    width: 4px; height: 8px;
+    border-right: 2px solid var(--bg); border-bottom: 2px solid var(--bg);
+    transform: rotate(45deg);
+  }
+  .toggle-content { flex: 1; }
+  .toggle-title { font-size: 12px; font-weight: 500; color: var(--text); margin-bottom: 3px; }
+  .toggle-desc { font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--text-dim); line-height: 1.5; }
+  .toggle-desc .src { color: var(--cyan); font-weight: 600; }
+  .toggle-desc .penalty-amt { color: var(--red); font-weight: 700; }
+
+  .scen-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 11px 14px; }
+  .scen-chip {
+    padding: 10px 8px; border: 1px solid var(--border-2); background: var(--surface-2);
+    cursor: pointer; transition: all 0.15s; text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .scen-chip:hover { border-color: var(--orange); background: var(--orange-bg); }
+  .scen-chip.active { border-color: var(--orange); background: var(--orange-bg); box-shadow: inset 0 0 12px rgba(251,146,60,0.15); }
+  .scen-chip .scen-name { font-size: 10px; color: var(--text); font-weight: 600; letter-spacing: 0.04em; }
+  .scen-chip .scen-tag { font-size: 8px; color: var(--text-dim); margin-top: 4px; letter-spacing: 0.08em; }
+  .scen-chip.active .scen-tag { color: var(--orange); }
+
+  .geo-wrap { display: grid; grid-template-columns: 1fr 240px; min-height: 360px; }
+  .geo-canvas-wrap { position: relative; background:
+    radial-gradient(ellipse at center, rgba(192,132,252,0.04) 0%, transparent 70%),
+    var(--bg); overflow: hidden; }
+  .geo-canvas { display: block; width: 100%; height: 100%; cursor: pointer; }
+  .geo-info-card {
+    position: absolute; top: 12px; left: 12px;
+    background: rgba(13,17,23,0.92); backdrop-filter: blur(8px);
+    border: 1px solid var(--border-2); padding: 10px 12px;
+    font-family: 'JetBrains Mono', monospace; font-size: 10px;
+    color: var(--text-mid); pointer-events: none;
+  }
+  .geo-info-card .ttl { color: var(--cyan); font-size: 9px; letter-spacing: 0.18em; margin-bottom: 4px; font-weight: 700; }
+  .geo-info-card .val { color: var(--text); font-size: 13px; font-weight: 700; font-family: 'Bebas Neue', sans-serif; letter-spacing: 0.05em; }
+
+  .geo-legend { padding: 14px 16px; border-left: 1px solid var(--border); background: var(--surface-2); }
+  .geo-legend-ttl { font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 700; color: var(--text-dim); margin-bottom: 10px; text-transform: uppercase; border-bottom: 1px solid var(--border); padding-bottom: 6px; letter-spacing: 0.12em;}
+  .legend-item {
+    display: flex; align-items: center; gap: 8px; padding: 6px;
+    margin-bottom: 3px; font-size: 11px; cursor: pointer; border-radius: 2px;
+    transition: background 0.12s;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .legend-item:hover { background: var(--surface-3); }
+  .legend-item.active { background: var(--surface-4); border: 1px solid var(--border-2); }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .legend-name { flex: 1; font-size: 10px; }
+  .legend-load { color: var(--text-dim); font-size: 9px; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+  .kpi-card {
+    background: var(--surface); border: 1px solid var(--border);
+    padding: 14px 16px; position: relative; overflow: hidden;
+  }
+  .kpi-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--border-3); }
+  .kpi-card.k-red::before { background: var(--red); box-shadow: 0 0 12px var(--red); }
+  .kpi-card.k-amber::before { background: var(--amber); box-shadow: 0 0 12px var(--amber); }
+  .kpi-card.k-green::before { background: var(--green); box-shadow: 0 0 12px var(--green); }
+  .kpi-card.k-purple::before { background: var(--purple); box-shadow: 0 0 12px var(--purple); }
+  .kpi-card.k-cyan::before { background: var(--cyan); box-shadow: 0 0 12px var(--cyan); }
+  .kpi-label { font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--text-dim); text-transform: uppercase; margin-bottom: 8px; letter-spacing: 0.1em; font-weight: 600;}
+  .kpi-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 32px; font-weight: 700; line-height: 1;
+    letter-spacing: 0.02em;
+  }
+  .kpi-value .unit { font-size: 12px; color: var(--text-dim); margin-left: 4px; font-family: 'JetBrains Mono', monospace; font-weight: 400; }
+  .kpi-sub { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-mid); margin-top: 8px; font-weight: 500;}
+  .kpi-sub .delta-up { color: var(--red); }
+  .kpi-sub .delta-down { color: var(--green); }
+
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; }
+  .stat-cell {
+    padding: 16px; border-right: 1px solid var(--border); text-align: center;
+  }
+  .stat-cell:last-child { border-right: none; }
+  .stat-label {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px;
+    color: var(--text); letter-spacing: 0.12em; font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .stat-sublabel {
+    font-family: 'IBM Plex Sans KR', sans-serif; font-size: 10px;
+    color: var(--text-dim); font-weight: 500;
+    margin-bottom: 10px;
+  }
+  .stat-value {
+    font-family: 'Bebas Neue', sans-serif; font-size: 32px;
+    line-height: 1; font-weight: 700; letter-spacing: 0.02em;
+  }
+  .stat-desc {
+    font-family: 'JetBrains Mono', monospace; font-size: 9px;
+    color: var(--text-mid); margin-top: 8px; line-height: 1.5;
+  }
+  .stat-bar { height: 3px; background: var(--surface-3); margin-top: 10px; position: relative; overflow: hidden; }
+  .stat-bar-fill { position: absolute; left: 0; top: 0; bottom: 0; transition: width 0.4s ease; }
+
+  .stack-table { width: 100%; border-collapse: collapse; font-family: 'JetBrains Mono', monospace; }
+  .stack-table th {
+    text-align: left; padding: 9px 14px;
+    font-size: 9px; color: var(--text-dim); letter-spacing: 0.15em;
+    background: var(--surface-2); border-bottom: 1px solid var(--border-2);
+    font-weight: 700; text-transform: uppercase;
+  }
+  .stack-table th:nth-child(n+3) { text-align: right; }
+  .stack-table td {
+    padding: 11px 14px; border-bottom: 1px solid var(--border);
+    font-size: 11px;
+  }
+  .stack-table td:nth-child(n+3) { text-align: right; font-weight: 600; }
+  .stack-table tr:last-child td { border-bottom: none; }
+  .stack-table tr.offline td { opacity: 0.45; }
+  .pos-badge {
+    display: inline-block; padding: 3px 8px; border-radius: 2px;
+    font-size: 9px; font-weight: 700; letter-spacing: 0.08em;
+    background: var(--surface-3); color: var(--text-mid);
+    border: 1px solid var(--border-2); min-width: 46px; text-align: center;
+  }
+  .pos-base { background: var(--blue-bg); color: var(--blue); border-color: var(--blue-dim); }
+  .pos-bess { background: var(--purple-bg); color: var(--purple); border-color: var(--purple-dim); }
+  .pos-vre  { background: var(--green-bg); color: var(--green); border-color: var(--green-dim); }
+  .pos-mid  { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-dim); }
+  .pos-peak { background: var(--orange-bg); color: var(--orange); border-color: rgba(251,146,60,0.4); }
+  .pos-ret  { background: var(--red-bg); color: var(--red); border-color: var(--red-dim); }
+  .res-name { color: var(--text); font-weight: 600; }
+  .res-meta { color: var(--text-dim); font-size: 9px; margin-top: 2px; }
+  .val-pos { color: var(--green); }
+  .val-neg { color: var(--red); }
+
+  .intraday-wrap { padding: 14px; }
+  .intraday-canvas { width: 100%; height: 140px; display: block; }
+  .intraday-axis {
+    display: flex; justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px; color: var(--text-dim);
+    margin-top: 6px; padding: 0 4px;
+  }
+  .intraday-legend {
+    display: flex; gap: 16px; margin-top: 10px;
+    font-family: 'JetBrains Mono', monospace; font-size: 9px;
+    color: var(--text-mid); justify-content: center;
+  }
+  .intraday-legend .ll-item { display: flex; align-items: center; gap: 6px; }
+  .ll-swatch { width: 12px; height: 8px; border-radius: 1px; }
+
+  .compliance-row {
+    display: flex; align-items: center; gap: 14px;
+    padding: 12px 18px; border-bottom: 1px solid var(--border);
+  }
+  .compliance-row:last-child { border-bottom: none; }
+  .compliance-icon {
+    width: 22px; height: 22px; border-radius: 2px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700;
+    flex-shrink: 0;
+  }
+  .ci-pass { background: var(--green-dim); color: var(--green); }
+  .ci-warn { background: var(--amber-dim); color: var(--amber); }
+  .ci-fail { background: var(--red-dim); color: var(--red); }
+  .compliance-body { flex: 1; }
+  .compliance-title { font-size: 12px; font-weight: 600; margin-bottom: 3px; }
+  .compliance-detail { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-mid); line-height: 1.5;}
+  .compliance-status {
+    font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 700;
+    padding: 4px 10px; border-radius: 2px; letter-spacing: 0.1em;
+  }
+
+  .cost-table { width: 100%; border-collapse: collapse; }
+  .cost-table th, .cost-table td {
+    padding: 10px 16px; text-align: right;
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    border-bottom: 1px solid var(--border);
+  }
+  .cost-table th { color: var(--text-dim); font-size: 9px; text-transform: uppercase; background: var(--surface-2); letter-spacing: 0.1em; font-weight: 700;}
+  .cost-table td.lbl { text-align: left; color: var(--text-mid); font-family: 'IBM Plex Sans KR', sans-serif; font-size: 12px; }
+  .cost-table tr.total td {
+    background: var(--surface-3); font-weight: 700; color: var(--text);
+    border-top: 1px solid var(--purple-dim);
+    font-size: 13px;
+  }
+  .cost-table tr.total td.lbl { color: var(--purple); font-weight: 700;}
+  .cost-pos { color: var(--red); }
+  .cost-neg { color: var(--green); }
+
+  .log-list { max-height: 180px; overflow-y: auto; padding: 6px 0; font-family: 'JetBrains Mono', monospace; font-size: 10px; }
+  .log-list::-webkit-scrollbar { width: 6px; }
+  .log-list::-webkit-scrollbar-track { background: var(--bg-2); }
+  .log-list::-webkit-scrollbar-thumb { background: var(--border-2); }
+  .log-row { display: flex; padding: 4px 18px; gap: 12px; line-height: 1.5; }
+  .log-row:hover { background: var(--surface-2); }
+  .log-time { color: var(--text-faint); flex-shrink: 0; }
+  .log-tag { font-weight: 800; flex-shrink: 0; min-width: 50px; letter-spacing: 0.05em; }
+  .log-tag.t-grid { color: var(--blue); }
+  .log-tag.t-pefa { color: var(--red); }
+  .log-tag.t-mfa  { color: var(--purple); }
+  .log-tag.t-scen { color: var(--orange); }
+  .log-tag.t-sys  { color: var(--text-dim); }
+  .log-msg { color: var(--text-mid); flex: 1; }
+
+  .footer-method {
+    margin: 12px; padding: 14px 16px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-left: 2px solid var(--cyan);
+    font-family: 'JetBrains Mono', monospace; font-size: 9px;
+    color: var(--text-dim); line-height: 1.7;
+  }
+  .footer-method b { color: var(--cyan); font-weight: 700; }
+  .footer-method .glossary { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 24px; margin-top: 8px;}
+  .footer-method .glossary div { padding-left: 8px; border-left: 1px solid var(--border-2); }
+  .footer-method .glossary code { color: var(--purple); font-weight: 700;}
+
+  /* KEPCO Live Substation Detail */
+  .macro-micro-banner {
+    padding: 10px 16px; background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+    font-family: 'IBM Plex Sans KR', sans-serif; font-size: 11px;
+    color: var(--text-mid); line-height: 1.5;
+  }
+  .macro-micro-banner b { font-family: 'JetBrains Mono', monospace; letter-spacing: 0.04em; }
+  .kepco-empty {
+    color: var(--text-dim); font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; text-align: center; padding: 28px 14px;
+    line-height: 1.7;
+  }
+  .kepco-empty .hint { color: var(--text-faint); font-size: 9px; margin-top: 6px; }
+  .ss-card {
+    background: var(--surface-2); border: 1px solid var(--border-2);
+    margin-bottom: 12px; padding: 14px;
+  }
+  .ss-card:last-child { margin-bottom: 0; }
+  .ss-header {
+    display: flex; align-items: baseline; gap: 12px;
+    margin-bottom: 12px; padding-bottom: 10px;
+    border-bottom: 1px dashed var(--border-2);
+    flex-wrap: wrap;
+  }
+  .ss-name { font-size: 15px; font-weight: 700; color: var(--text); }
+  .ss-loc {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px;
+    color: var(--text-dim); letter-spacing: 0.03em;
+  }
+  .ss-flag {
+    margin-left: auto; font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; font-weight: 700; color: var(--green);
+    background: var(--green-bg); padding: 3px 9px;
+    border: 1px solid var(--green-dim); border-radius: 2px;
+    letter-spacing: 0.06em;
+  }
+  .ss-captured {
+    font-family: 'JetBrains Mono', monospace; font-size: 9px;
+    color: var(--text-faint); letter-spacing: 0.08em;
+  }
+  .ss-stats {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 8px; margin-bottom: 12px;
+  }
+  .ss-stat {
+    background: var(--surface-3); padding: 9px 11px;
+    border-left: 2px solid var(--border-3);
+  }
+  .ss-stat-lbl {
+    font-family: 'JetBrains Mono', monospace; font-size: 8px;
+    color: var(--text-dim); letter-spacing: 0.1em;
+    text-transform: uppercase; margin-bottom: 4px;
+  }
+  .ss-stat-val {
+    font-family: 'Bebas Neue', sans-serif; font-size: 22px;
+    color: var(--text); letter-spacing: 0.02em; line-height: 1;
+  }
+  .ss-stat-val span {
+    font-size: 9px; color: var(--text-dim); margin-left: 3px;
+    font-family: 'JetBrains Mono', monospace; font-weight: 400;
+  }
+  .ss-stat.margin { border-left-color: var(--green); }
+  .ss-stat.margin .ss-stat-val { color: var(--green); }
+  .ss-gauge {
+    position: relative; height: 10px; background: var(--surface-4);
+    margin-bottom: 12px; overflow: hidden;
+    border: 1px solid var(--border-2);
+  }
+  .ss-gauge.mini { height: 5px; margin: 6px 0 10px; border: none; background: var(--surface-3); }
+  .ss-gauge-used { position: absolute; left:0; top:0; bottom:0; background: var(--blue); }
+  .ss-gauge-plan { position: absolute; left:0; top:0; bottom:0; background: rgba(74,222,128,0.55); }
+  .ss-gauge-cap  { position: absolute; right:0; top:0; bottom:0; width:1px; background: var(--red); }
+  .ss-gauge-legend {
+    display: flex; gap: 14px; margin-top: -6px; margin-bottom: 12px;
+    font-family: 'JetBrains Mono', monospace; font-size: 9px;
+    color: var(--text-dim);
+  }
+  .ss-gauge-legend .ll-d { display:flex; align-items:center; gap:5px; }
+  .ss-gauge-legend .ll-sw { width:10px; height:7px; }
+  .ss-tr {
+    background: var(--bg-2); padding: 10px 12px; margin-top: 8px;
+    border-left: 2px solid var(--purple-dim);
+  }
+  .ss-tr-header {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    color: var(--text-mid); font-weight: 600; display: flex; gap: 10px;
+    align-items: baseline; flex-wrap: wrap;
+  }
+  .ss-tr-id { color: var(--purple); font-weight: 800; }
+  .ss-tr-spec { color: var(--text-dim); font-size: 10px; margin-left: auto; }
+  .ss-line {
+    display: flex; align-items: center; gap: 10px;
+    padding: 5px 0 5px 12px;
+    font-family: 'JetBrains Mono', monospace; font-size: 10px;
+    border-left: 1px dashed var(--border-2); margin-left: 6px;
+  }
+  .ss-line-name { color: var(--text-mid); min-width: 110px; }
+  .ss-line-data { color: var(--text-dim); font-size: 9px; flex:1;}
+  .ss-line-margin { color: var(--green); font-weight: 700; }
+
+  @media (max-width: 1100px) {
+    .main { grid-template-columns: 1fr; }
+    .kpi-grid { grid-template-columns: 1fr 1fr; }
+    .stats-row { grid-template-columns: 1fr 1fr; }
+    .geo-wrap { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- STATUS BAR -->
+<div class="status-bar">
+  <span class="live"><span class="live-dot"></span>GRID·LIVE</span>
+  <span class="status-divider"></span>
+  <span>SESSION <b id="sessionId">PEMS-26-0522-C1A9</b></span>
+  <span class="status-divider"></span>
+  <span>RULESET <b style="color:var(--amber)">KEPCO_TARIFF_2026.05</b></span>
+  <span class="status-divider"></span>
+  <span>NODES <b style="color:var(--cyan)">06 / 06</b></span>
+  <span class="right">
+    <span>FEED <b style="color:var(--green)">EPSIS·KESIS·전력통계월보#566</b></span>
+    <span class="status-divider"></span>
+    <span id="clock">--:--:-- KST</span>
+  </span>
+</div>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="brand">
+    <div class="brand-mark">P</div>
+    <div>
+      <div class="brand-title">
+        PEFA Multi-Factor Grid &amp; RE100 Engine
+        <span class="ver">PEMS v2.4</span>
+      </div>
+      <div class="brand-sub">
+        Korea Substation Topology · <b>06 Macro Nodes</b> · CVF·VRI·CFE·LOLP · <b>한전 실데이터 6건 매핑 (남사·신장·국사·음성·비응·내초)</b>
+      </div>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="btn" id="btnReset">RESET · 평시 시나리오</button>
+    <button class="btn btn-primary" id="btnExport">EXPORT GRID REPORT</button>
+  </div>
+</header>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- =================== SIDEBAR =================== -->
+  <aside class="sidebar">
+
+    <!-- 01. DEMANDED LOAD -->
+    <div class="panel">
+      <div class="panel-hdr"><span class="num">01</span><span>Demanded Load · 부하 사양</span><span class="tag tag-live">LIVE</span></div>
+      <div class="field">
+        <div class="field-row">
+          <label class="field-label">데이터센터 목표 용량</label>
+          <input type="number" id="dcLoad" value="100" min="10" max="500">
+          <span class="field-unit">MW</span>
+        </div>
+        <div class="field-hint">변전소 주변압기(M.Tr) 잔여 용량 매핑 · 삼성 평택 P3 단일 라인 <span style="color:var(--amber)">~616MW</span> 참고</div>
+      </div>
+      <div class="field">
+        <div class="field-row">
+          <label class="field-label">설비이용률 (Capacity Factor)</label>
+          <input type="number" id="util" value="92" min="50" max="100">
+          <span class="field-unit">%</span>
+        </div>
+        <div class="field-hint">AI/클라우드 DC 평균 <span style="color:var(--cyan)">90~95%</span> · 연간 부하시간 = 8,760h × CF</div>
+      </div>
+      <div class="field">
+        <div class="field-row"><label class="field-label">수전 노드 선택 (Substation)</label></div>
+        <div style="margin-top:8px;">
+          <select id="nodeSelector">
+            <option value="0">[RED] 용인·평택 (반도체 메가 클러스터)</option>
+            <option value="1">[AMBER] 과천·하남 (수도권 핵심)</option>
+            <option value="2" selected>[AMBER] 청주·음성 (충청 DC corridor, 편차 큼)</option>
+            <option value="3">[GREEN] 나주·신안 (호남 태양광 잉여)</option>
+            <option value="4">[AMBER] 새만금·군산 (분산특구이나 보강 대기)</option>
+            <option value="5">[GREEN] 동해안 (강원 융통선로 신설)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- 02. PEFA PENALTIES -->
+    <div class="panel">
+      <div class="panel-hdr"><span class="num">02</span><span>PEFA Macro Penalties</span><span class="tag tag-policy">한전 재무 사실치</span></div>
+      <label class="toggle-row">
+        <input type="checkbox" id="pefa_debt_tax" checked>
+        <span class="toggle-box"></span>
+        <span class="toggle-content">
+          <div class="toggle-title">한전 부채 206조 연동 송전 부담금</div>
+          <div class="toggle-desc">2025말 부채 <span class="src">206조원</span> · 일이자 120억 · M.Tr 포화 노드 진입 시 <span class="penalty-amt">+18원/kWh</span></div>
+        </span>
+      </label>
+      <label class="toggle-row">
+        <input type="checkbox" id="pefa_grid_invest" checked>
+        <span class="toggle-box"></span>
+        <span class="toggle-content">
+          <div class="toggle-title">기간전력망 확충 특별 분담금</div>
+          <div class="toggle-desc">매년 송배전망 투자 <span class="src">10조</span> + 추가 20조 · 동해안·호남 융통선로 <span class="penalty-amt">+8원/kWh</span></div>
+        </span>
+      </label>
+      <label class="toggle-row">
+        <input type="checkbox" id="pefa_evaluation" checked>
+        <span class="toggle-box"></span>
+        <span class="toggle-content">
+          <div class="toggle-title">전력계통영향평가 (분산법 2024.6 시행)</div>
+          <div class="toggle-desc">10MW 초과 DC 의무평가 · 수도권 5MW 적용 · 지연시 <span class="penalty-amt">PF 6~24개월 지연</span></div>
+        </span>
+      </label>
+      <label class="toggle-row">
+        <input type="checkbox" id="pefa_carbon" checked>
+        <span class="toggle-box"></span>
+        <span class="toggle-content">
+          <div class="toggle-title">탄소세 + K-ETS 배출권 + CBAM 연동</div>
+          <div class="toggle-desc">석탄·LNG 비중 가산 · CBAM 대응 압박 · 산업용 그룹 <span class="penalty-amt">+5~12원/kWh</span></div>
+        </span>
+      </label>
+    </div>
+
+    <!-- 03. GENERATION PORTFOLIO MIX -->
+    <div class="panel">
+      <div class="panel-hdr"><span class="num">03</span><span>Generation Portfolio Mix</span><span class="tag tag-mfa">전원 구성비</span></div>
+      <div class="field">
+        <div class="field-row">
+          <label class="field-label">원자력 (기저 · BASE)</label>
+          <input type="number" class="assumption" id="wNuclear" value="45" min="0" max="100">
+          <span class="field-unit">%</span>
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-row">
+          <label class="field-label">태양광 (변동성 재생 · VRE)</label>
+          <input type="number" class="assumption" id="wSolar" value="20" min="0" max="100">
+          <span class="field-unit">%</span>
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-row">
+          <label class="field-label">풍력 (변동성 재생 · VRE)</label>
+          <input type="number" class="assumption" id="wWind" value="10" min="0" max="100">
+          <span class="field-unit">%</span>
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-row">
+          <label class="field-label">ESS·BESS (저장설비)</label>
+          <input type="number" class="assumption" id="wEss" value="15" min="0" max="100">
+          <span class="field-unit">%</span>
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-row">
+          <label class="field-label">LNG (중간/첨두 · MID/PEAK)</label>
+          <input type="number" class="assumption" id="wLng" value="10" min="0" max="100">
+          <span class="field-unit">%</span>
+        </div>
+        <div class="field-hint">합계: <span id="weightSum" style="color:var(--cyan);font-weight:700;">100</span>% · 100% 초과 시 CVF 페널티 가산</div>
+      </div>
+    </div>
+
+    <!-- 04. SCENARIO STRESS TEST -->
+    <div class="panel">
+      <div class="panel-hdr"><span class="num">04</span><span>Scenario Stress Test</span><span class="tag tag-scen">시나리오</span></div>
+      <div class="scen-grid">
+        <div class="scen-chip active" data-scen="base"><div class="scen-name">평시</div><div class="scen-tag">BASE</div></div>
+        <div class="scen-chip" data-scen="lng"><div class="scen-name">LNG 폭등</div><div class="scen-tag">+50%</div></div>
+        <div class="scen-chip" data-scen="nuke"><div class="scen-name">원전 정지</div><div class="scen-tag">UFR ↑</div></div>
+        <div class="scen-chip" data-scen="ai"><div class="scen-name">AI 부하폭증</div><div class="scen-tag">+20%</div></div>
+      </div>
+      <div class="field" style="border-top:1px solid var(--border);">
+        <div class="field-hint">
+          <span style="color:var(--orange);font-weight:700;">▸ LNG 폭등</span>: JKM 가격 +50% (우크라 재발/중동 위기)<br>
+          <span style="color:var(--orange);font-weight:700;">▸ 원전 정지</span>: 대용량기 강제정지율(UFR) 상승 · 자급률 -3%p<br>
+          <span style="color:var(--orange);font-weight:700;">▸ AI 부하폭증</span>: DC 76개 동시 신설 · 수도권 부하 +20%
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- =================== CONTENT =================== -->
+  <section class="content">
+
+    <!-- GRID TOPOLOGY MAP -->
+    <div class="panel">
+      <div class="panel-hdr"><span class="num">G</span><span>Grid Topology · Korea Substation Matrix</span><span class="tag tag-geo">CANVAS</span></div>
+      <div class="geo-wrap">
+        <div class="geo-canvas-wrap">
+          <canvas id="gridCanvas" class="geo-canvas"></canvas>
+          <div class="geo-info-card">
+            <div class="ttl">SELECTED NODE</div>
+            <div class="val" id="gioName">—</div>
+            <div style="font-size:9px;color:var(--text-dim);margin-top:6px;">
+              M.Tr 포화도 <span id="gioLoad" style="color:var(--amber);font-weight:700;">—%</span> · 
+              플래그 <span id="gioFlag" style="font-weight:700;">—</span>
+            </div>
+          </div>
+        </div>
+        <div class="geo-legend" id="nodeLegend"></div>
+      </div>
+    </div>
+
+    <!-- KPI GRID -->
+    <div class="kpi-grid">
+      <div class="kpi-card" id="kpiCardFlag">
+        <div class="kpi-label">계통 연계 상태</div>
+        <div class="kpi-value" id="kpiGridStatus">—</div>
+        <div class="kpi-sub" id="kpiGridSub">—</div>
+      </div>
+      <div class="kpi-card k-purple">
+        <div class="kpi-label">종합 전력 단가</div>
+        <div class="kpi-value" id="kpiPrice" style="color:var(--purple)">0<span class="unit">원/kWh</span></div>
+        <div class="kpi-sub" id="kpiPriceSub">—</div>
+      </div>
+      <div class="kpi-card k-amber">
+        <div class="kpi-label">유효용량지수 (CVF)</div>
+        <div class="kpi-value" id="kpiCvf" style="color:var(--amber)">0.00</div>
+        <div class="kpi-sub">피크 시간대 계통 기여도</div>
+      </div>
+      <div class="kpi-card k-green">
+        <div class="kpi-label">실질 RE100 자급률</div>
+        <div class="kpi-value" id="kpiRe" style="color:var(--green)">0<span class="unit">%</span></div>
+        <div class="kpi-sub" id="kpiReSub">—</div>
+      </div>
+    </div>
+
+    <!-- KEPCO LIVE SUBSTATION DETAIL · 한전 실데이터 -->
+    <div class="panel">
+      <div class="panel-hdr">
+        <span class="num">K</span>
+        <span>KEPCO Live Substation Detail · 한전 변전소 실데이터</span>
+        <span class="tag tag-live" id="kepcoTimestamp">online.kepco.co.kr</span>
+      </div>
+      <div id="macroMicroBanner"></div>
+      <div id="kepcoDetailZone" style="padding:14px;"></div>
+    </div>
+
+    <!-- MULTI-FACTOR GRID ANALYTICS · 4 표준 지표 -->
+    <div class="panel">
+      <div class="panel-hdr"><span class="num">M</span><span>Multi-Factor Grid Analytics</span><span class="tag tag-mfa">CVF · σ-VRI · CFE · LOLP</span></div>
+      <div class="stats-row">
+
+        <div class="stat-cell">
+          <div class="stat-label">CVF</div>
+          <div class="stat-sublabel">유효용량지수</div>
+          <div class="stat-value" id="advCvf" style="color:var(--amber)">0.00</div>
+          <div class="stat-desc">Capacity Value Factor<br>피크 시 실질 계통기여 · ↑ 양호</div>
+          <div class="stat-bar"><div class="stat-bar-fill" id="cvfBar" style="background:var(--amber);width:0%"></div></div>
+        </div>
+
+        <div class="stat-cell">
+          <div class="stat-label">σ-VRI</div>
+          <div class="stat-sublabel">변동성 위험지수</div>
+          <div class="stat-value" id="advVri" style="color:var(--cyan)">0.00</div>
+          <div class="stat-desc">Volatility Risk Index<br>출력 변동·Ramp 부담 · ↓ 양호</div>
+          <div class="stat-bar"><div class="stat-bar-fill" id="vriBar" style="background:var(--cyan);width:0%"></div></div>
+        </div>
+
+        <div class="stat-cell">
+          <div class="stat-label">CFE 24/7</div>
+          <div class="stat-sublabel">시간단위 무탄소매칭</div>
+          <div class="stat-value" id="advCfe" style="color:var(--green)">0%</div>
+          <div class="stat-desc">Carbon-Free Energy (Google·MS)<br>진정한 24/7 매칭 · ↑ 양호</div>
+          <div class="stat-bar"><div class="stat-bar-fill" id="cfeBar" style="background:var(--green);width:0%"></div></div>
+        </div>
+
+        <div class="stat-cell">
+          <div class="stat-label">LOLP</div>
+          <div class="stat-sublabel">부하상실확률</div>
+          <div class="stat-value" id="advLolp" style="color:var(--red)">0.0<span style="font-size:14px;color:var(--text-dim);"> h/yr</span></div>
+          <div class="stat-desc">Loss of Load Probability<br>연간 공급중단 시간 · ↓ 양호</div>
+          <div class="stat-bar"><div class="stat-bar-fill" id="lolpBar" style="background:var(--red);width:0%"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GENERATION PORTFOLIO STACK -->
+    <div class="panel">
+      <div class="panel-hdr"><span class="num">L</span><span>Generation Portfolio Stack · 전원 구성표</span><span class="tag tag-mfa">6 RESOURCES</span></div>
+      <table class="stack-table">
+        <thead>
+          <tr>
+            <th style="width:70px;">POS</th>
+            <th>RESOURCE</th>
+            <th>CVF</th>
+            <th>σ-VRI</th>
+            <th>CFE</th>
+            <th>LCOE</th>
+            <th style="width:60px;">SHARE</th>
+          </tr>
+        </thead>
+        <tbody id="stackBody"></tbody>
+      </table>
+    </div>
+
+    <!-- 24h INTRADAY LOAD -->
+    <div class="panel">
+      <div class="panel-hdr"><span class="num">P</span><span>24h Intraday Load Curve · 시간대별 부하·공급 매칭</span><span class="tag tag-live">CFE 24/7</span></div>
+      <div class="intraday-wrap">
+        <canvas id="intradayCanvas" class="intraday-canvas"></canvas>
+        <div class="intraday-axis">
+          <span>00시</span><span>06시</span><span>12시</span><span>18시</span><span>23시</span>
+        </div>
+        <div class="intraday-legend">
+          <span class="ll-item"><span class="ll-swatch" style="background:var(--blue)"></span>DC 부하 (수요)</span>
+          <span class="ll-item"><span class="ll-swatch" style="background:var(--green)"></span>재생E 공급</span>
+          <span class="ll-item"><span class="ll-swatch" style="background:var(--amber)"></span>CFE 매칭률</span>
+          <span class="ll-item"><span class="ll-swatch" style="background:var(--red);opacity:0.7"></span>피크 위험구간</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- COMPLIANCE -->
+    <div class="panel">
+      <div class="panel-hdr"><span class="num">A</span><span>Grid Feasibility &amp; Compliance Verdict</span></div>
+      <div id="complianceZone"></div>
+    </div>
+
+    <!-- COST SHEET -->
+    <div class="panel">
+      <div class="panel-hdr"><span class="num">B</span><span>Annual Energy Cost Sheet · 연간 전력 비용 산정</span></div>
+      <table class="cost-table">
+        <thead>
+          <tr>
+            <th style="text-align:left">항목</th>
+            <th>기본 단가 (원/kWh)</th>
+            <th>PEFA·계통 페널티</th>
+            <th>최종 단가</th>
+          </tr>
+        </thead>
+        <tbody id="costTableBody"></tbody>
+      </table>
+    </div>
+
+    <!-- AUDIT LOG -->
+    <div class="panel">
+      <div class="panel-hdr"><span class="num">C</span><span>System Audit Log · 의사결정 로그</span></div>
+      <div class="log-list" id="auditLog"></div>
+    </div>
+
+    <!-- METHODOLOGY + GLOSSARY FOOTER -->
+    <div class="footer-method">
+      <b>METHODOLOGY · 다인자 평가 프레임워크 (Sabermetrics-inspired)</b><br>
+      단일 LCOE만으로 발전원을 평가하는 한계(IEA도 동일 비판 · VALCOE 도입 배경)를 극복하기 위해, 
+      <span style="color:var(--text-mid)">용량가치·변동성·24/7 무탄소매칭·신뢰성</span> 4가지 표준 지표를 동시 산정.
+      세이버메트릭스는 <b>철학(다인자 분석)만 차용</b>, 표시 지표는 전력공학 산업 표준.
+      <div class="glossary">
+        <div><code>CVF</code> Capacity Value Factor · 유효용량지수. 피크 시간대 1MW가 실제로 계통에 기여하는 비율. 미국 NREL <code>ELCC</code>와 유사.</div>
+        <div><code>σ-VRI</code> Volatility Risk Index · 변동성 위험지수. 출력 표준편차 기반. Ramp 부담·예비력 코스트 반영.</div>
+        <div><code>CFE 24/7</code> Carbon-Free Energy 24/7 매칭. Google('20)·Microsoft 도입 · 연간 RE100 한계 극복 · 시간단위 무탄소.</div>
+        <div><code>LOLP</code> Loss of Load Probability · 부하상실확률. IEEE·IEA 표준 신뢰성 지표 · 연간 공급중단 예상시간.</div>
+      </div>
+      <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
+        <b>DATA SOURCES (2025-2026 검증):</b><br>
+        · 한전 부채 206조 · 누적적자 23.1조 · 일이자 120억 · 영업이익 13.5조('25 사상최대)
+        <span style="color:var(--text-faint)">— 한국전력공사 IR / 한국일보·머니투데이</span><br>
+        · 총 설비용량 156,562MW ('25.12) <span style="color:var(--text-faint)">— 전력통계월보 제566호</span>
+        · 신재생 비중 12.0% (2024 상반기 첫 돌파) <span style="color:var(--text-faint)">— KEEI</span><br>
+        · 11차 전력수급기본계획 ('25.2.21 확정) · '38년 목표수요 129.3GW · 신재생 32.9%
+        · 분산에너지법 ('24.6 시행) · 분산특구 3곳<br>
+        · <b style="color:var(--green)">[LIVE FEED] 변전소 raw data</b>: 한전 online.kepco.co.kr 배전망 여유용량조회 · 변전소·주변압기·배전선로 3단 계층 · 실시간
+        <span style="color:var(--text-faint)">(샘플 6건 매핑: 남사·신장·국사·음성·비응·내초(SA) — 2026.05.22 직접 캡처)</span><br>
+        · <b style="color:var(--red)">[CRITICAL]</b> 음성('32.10) · 내초(SA)('31.12) · 비응(일정 미확인) 송전계통 보강 대기 — PF 일정 역산 필수
+      </div>
+    </div>
+
+  </section>
+</main>
+
+<script>
+// ============================================================
+// DATA: NODE TOPOLOGY (한전 계통 + 분산법 특구 기반)
+// ============================================================
+const NODES = [
+  { id:0, name:'용인·평택 변전소', short:'용인·평택', x:540, y:115, load:96, flag:'RED', wait:'수전 불가', base:165, penalty:35, reBonus:0,
+    desc:'주변압기(M.Tr) 한계치 도달. 삼성 P3·SK 용인클러스터 3.5GW 수요 폭증. 154kV 라인 100% 포화.',
+    macroMicroNote:'<b style="color:var(--amber)">MACRO ≠ MICRO</b> · 송전계통(345kV) 포화 RED지만, 남사 #4 같은 22.9kV 분산 노드는 96% 여유. <b>LRDS와 결합 시 micro-pocket 발굴 가능</b>.',
+    kepcoSubstations:[
+      { name:'남사 변전소', loc:'용인시 처인구 남사읍', captured:'2026.05.22 02:59',
+        crc:200000, aac:24590, prc:14410, marginMin:175410, marginMax:185590,
+        transformers:[
+          { id:'#4', crc:50000, aac:1838, prc:426, marginMin:48162, marginMax:49574,
+            lines:[
+              { name:'북일 배전선로', crc:13000, crcMax:14000, aac:1007, prc:352, marginMin:11993, marginMax:12648 }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  { id:1, name:'과천·하남 변전소', short:'과천·하남', x:530, y:75, load:88, flag:'AMBER', wait:'대기 5년', base:155, penalty:15, reBonus:5,
+    desc:'수도권 부하 쏠림. 765kV 신설 지연. 분산법 영향평가 의무 대상.',
+    macroMicroNote:'<b style="color:var(--green)">MACRO 보다 MICRO 우월</b> · 신장 변전소 200MW 중 0.4MW만 사용 = <b style="color:var(--green)">99.8% 여유</b>. 하남시 신장동 일대 분산자원·중소형 부하 입지 가치가 시장 인식 대비 저평가.',
+    kepcoSubstations:[
+      { name:'신장 변전소', loc:'하남시 신장동', captured:'2026.05.22 03:05',
+        crc:200000, aac:10484, prc:395, marginMin:189516, marginMax:199605,
+        transformers:[
+          { id:'#3', crc:50000, aac:3, prc:3, marginMin:49997, marginMax:49997,
+            lines:[
+              { name:'경정 배전선로', crc:13000, crcMax:14000, aac:3, prc:3, marginMin:12997, marginMax:12997 }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  { id:2, name:'충청 권역 (청주·음성)', short:'청주·음성', x:475, y:215, load:62, flag:'AMBER', wait:'편차 큼: 18개월~6년+', base:140, penalty:5, reBonus:15,
+    desc:'충청 데이터센터 corridor. 네이버 세종·NHN 김해 모델 적용권. 변전소별 편차 극심.',
+    macroMicroNote:'<b style="color:var(--amber)">2-WAY SPLIT VERDICT</b> · 국사 변전소(청주 오창)는 변전소 단위 GREEN(65%)이나 오창 배전선로는 89% 포화(micro-RED) · 음성 변전소는 <b style="color:var(--red)">2032.10월까지 송전계통 보강 대기</b>로 신규 연계 사실상 불가.',
+    kepcoSubstations:[
+      { name:'국사 변전소', loc:'청주시 오창읍 (충청북도)', captured:'2026.05.22 03:20',
+        crc:200000, aac:69009, prc:56851, marginMin:130991, marginMax:143149,
+        transformers:[
+          { id:'#2', crc:50000, aac:19001, prc:15057, marginMin:30999, marginMax:34943,
+            lines:[
+              { name:'오창 배전선로', crc:13000, crcMax:14000, aac:11572, prc:8773, marginMin:1428, marginMax:4227 }
+            ]
+          }
+        ],
+        microWarn:'⚠ 오창 배전선로 89% 포화. 변전소 단위 여유는 양호(65%)지만 이 특정 feeder는 micro-RED. 입지 선정 시 오창 branch 회피 필수.'
+      },
+      { name:'음성 변전소', loc:'충청북도 음성군', captured:'2026.05.22 03:18',
+        crc:150000, aac:128489, prc:109701, marginMin:21511, marginMax:40299,
+        transformers:[
+          { id:'#3', crc:50000, aac:49510, prc:47664, marginMin:490, marginMax:2336,
+            lines:[
+              { name:'창전 배전선로', crc:13000, crcMax:14000, aac:10959, prc:12587, marginMin:1413, marginMax:3041 }
+            ]
+          }
+        ],
+        criticalBlock:'🚨 송전계통 보강 필요 · 2032년 10월 보강 완료 후 신규 발전소 연계 가능 (한전 공식 공지)'
+      }
+    ]
+  },
+  { id:3, name:'나주·신안 변전소', short:'나주·신안', x:300, y:445, load:42, flag:'GREEN', wait:'즉시 수전', base:110, penalty:-40, reBonus:40, desc:'태양광 출력제어(curtailment) 밀집. 30GW 해상풍력 계획. BESS 결합 시 최저 단가.', kepcoSubstations:[] },
+  { id:4, name:'새만금·군산 권역', short:'새만금·군산', x:230, y:355, load:48, flag:'AMBER', wait:'보강 대기: 5~6년', base:125, penalty:-25, reBonus:35,
+    desc:'분산에너지 특구 정책 지정 · 한전 송전부담금 면제 · RE100 산단 입지 · 다만 군산 비응·내초 두 변전소 모두 보강 대기.',
+    macroMicroNote:'<b style="color:var(--amber)">POLICY GREEN vs INFRA AMBER</b> · 정부 지정 분산에너지 특구·송전부담금 면제 등 정책 인센티브는 풀 가동 중이나, 실제 KEPCO 데이터상 군산권 <b style="color:var(--red)">비응·내초(SA) 두 변전소 모두 송전계통 보강 대기</b> · 분산자원 연계는 가능하나 대용량 직접 수전은 31~32년까지 사실상 제한.',
+    kepcoSubstations:[
+      { name:'비응 변전소', loc:'군산시 비응도 일대 (새만금)', captured:'2026.05.22 03:24',
+        crc:200000, aac:61361, prc:60578, marginMin:138639, marginMax:139422,
+        transformers:[
+          { id:'#2', crc:50000, aac:41461, prc:40678, marginMin:8539, marginMax:9322,
+            lines:[
+              { name:'새이 배전선로', crc:13000, crcMax:14000, aac:11006, prc:10681, marginMin:1994, marginMax:2319 }
+            ]
+          }
+        ],
+        microWarn:'⚠ #2 주변압기 83% 포화 · 새이 배전선로 85% 포화. 변전소 전체는 70% 여유로 보이지만 실제 가용 feeder 매우 좁음.',
+        criticalBlock:'🟡 송전계통 보강 필요 (한전 공지) · 보강 완료 일정 한전 공식 공지 별도 확인 필요'
+      },
+      { name:'내초(SA) 변전소', loc:'군산시 내초동 (새만금 권역)', captured:'2026.05.22 03:25',
+        crc:200000, aac:126462, prc:111910, marginMin:73538, marginMax:88090,
+        transformers:[
+          { id:'#3', crc:50000, aac:19791, prc:15183, marginMin:30209, marginMax:34817,
+            lines:[
+              { name:'가도 배전선로', crc:13000, crcMax:14000, aac:8203, prc:7466, marginMin:4797, marginMax:5534 }
+            ]
+          }
+        ],
+        criticalBlock:'🟡 송전계통 보강 필요 · 2031년 12월 보강 완료 후 신규 발전소 연계 가능 (한전 공식 공지)'
+      }
+    ]
+  },
+  { id:5, name:'동해안 변전 노드', short:'동해안', x:650, y:280, load:48, flag:'GREEN', wait:'대기 12개월', base:120, penalty:-10, reBonus:20, desc:'동해안-수도권 융통선로 신설. 강원도 풍력단지 연계. 분담금 일부 가산.', kepcoSubstations:[] }
+];
+
+// ============================================================
+// DATA: GENERATION RESOURCES (전원 구성표)
+// 각 자원의 CVF/σ-VRI/CFE/LCOE는 IEA·KEPCO·NREL 데이터 참조
+// ============================================================
+const RESOURCES = [
+  { code:'NUC', name:'원자력',       pos:'BASE', cvf:0.93, vri:0.12, cfe:1.00, lcoe:65,  desc:'고가용성 기저전력 · 이용률 85%+ · 2024년 발전원 1위', weightId:'wNuclear' },
+  { code:'SOL', name:'태양광',       pos:'VRE',  cvf:0.18, vri:0.62, cfe:1.00, lcoe:130, desc:'주간 변동성재생 · 피크시간 30% 기여(2025.7)',         weightId:'wSolar' },
+  { code:'WIN', name:'풍력',         pos:'VRE',  cvf:0.25, vri:0.55, cfe:1.00, lcoe:170, desc:'야간 보충 · 해상풍력 30GW 계획(전남)',                weightId:'wWind' },
+  { code:'ESS', name:'ESS·BESS',     pos:'BESS', cvf:0.88, vri:0.08, cfe:0.95, lcoe:160, desc:'저장설비 · Ramp 흡수 · 분산법 핵심 자원',             weightId:'wEss' },
+  { code:'LNG', name:'LNG CC/Peaker',pos:'MID',  cvf:0.85, vri:0.28, cfe:0.00, lcoe:180, desc:'중간/첨두 · Ramp 빠름 · JKM 가격에 민감',             weightId:'wLng' },
+  { code:'CO2', name:'석탄',         pos:'RET',  cvf:0.80, vri:0.18, cfe:0.00, lcoe:130, desc:'퇴출자산 · 2024년 3위 추락 · K-ETS 직격',              weightId:null }
+];
+
+// ============================================================
+// STATE
+// ============================================================
+let activeNodeId = 2;
+let activeScenario = 'base';
+const logs = [];
+const sessionId = 'PEMS-26-0522-' + Math.random().toString(16).substr(2,4).toUpperCase();
+document.getElementById('sessionId').textContent = sessionId;
+
+function pushLog(tag, msg) {
+  const t = new Date().toLocaleTimeString('en-GB', { hour12:false });
+  logs.unshift({ t, tag, msg });
+  if (logs.length > 25) logs.pop();
+  document.getElementById('auditLog').innerHTML = logs.map(l => `
+    <div class="log-row">
+      <span class="log-time">${l.t}</span>
+      <span class="log-tag t-${l.tag.toLowerCase()}">[${l.tag}]</span>
+      <span class="log-msg">${l.msg}</span>
+    </div>
+  `).join('');
+}
+
+// ============================================================
+// CANVAS · GRID TOPOLOGY
+// ============================================================
+let animFrame = 0;
+function drawTopology() {
+  const canvas = document.getElementById('gridCanvas');
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.parentElement.clientWidth;
+  const h = canvas.parentElement.clientHeight || 360;
+
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  canvas.style.width = w + 'px';
+  canvas.style.height = h + 'px';
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0,0,w,h);
+
+  // Grid pattern
+  ctx.strokeStyle = 'rgba(30,38,48,0.6)';
+  ctx.lineWidth = 1;
+  for(let i=0; i<w; i+=40) { ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i,h); ctx.stroke(); }
+  for(let j=0; j<h; j+=40) { ctx.beginPath(); ctx.moveTo(0,j); ctx.lineTo(w,j); ctx.stroke(); }
+
+  // Korean peninsula outline (schematic)
+  ctx.strokeStyle = 'rgba(94,234,212,0.10)';
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([4,4]);
+  ctx.beginPath();
+  ctx.moveTo(w*0.35, h*0.05);
+  ctx.bezierCurveTo(w*0.55, h*0.08, w*0.78, h*0.22, w*0.85, h*0.42);
+  ctx.bezierCurveTo(w*0.83, h*0.65, w*0.55, h*0.85, w*0.35, h*0.95);
+  ctx.bezierCurveTo(w*0.18, h*0.78, w*0.10, h*0.55, w*0.20, h*0.35);
+  ctx.bezierCurveTo(w*0.22, h*0.15, w*0.30, h*0.05, w*0.35, h*0.05);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // 765kV major transmission backbone
+  ctx.strokeStyle = 'rgba(96,165,250,0.25)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(NODES[5].x, NODES[5].y);
+  ctx.lineTo(NODES[1].x, NODES[1].y);
+  ctx.lineTo(NODES[0].x, NODES[0].y);
+  ctx.lineTo(NODES[2].x, NODES[2].y);
+  ctx.lineTo(NODES[3].x, NODES[3].y);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(96,165,250,0.20)';
+  ctx.beginPath();
+  ctx.moveTo(NODES[2].x, NODES[2].y);
+  ctx.lineTo(NODES[4].x, NODES[4].y);
+  ctx.stroke();
+
+  // Animated power flow dashes
+  const offset = (animFrame % 16);
+  ctx.setLineDash([6, 10]);
+  ctx.lineDashOffset = -offset;
+  ctx.strokeStyle = 'rgba(94,234,212,0.55)';
+  ctx.lineWidth = 1.5;
+  NODES.forEach((n, idx) => {
+    if (idx === 0) return;
+    const prev = NODES[idx - 1];
+    ctx.beginPath();
+    ctx.moveTo(prev.x, prev.y);
+    ctx.lineTo(n.x, n.y);
+    ctx.stroke();
+  });
+  ctx.setLineDash([]);
+
+  // Nodes
+  NODES.forEach(n => {
+    const isSelected = n.id === activeNodeId;
+    const color = n.flag === 'RED' ? '#f87171' : (n.flag === 'AMBER' ? '#fbbf24' : '#4ade80');
+
+    // Pulsing outer ring for selected
+    if (isSelected) {
+      const pulse = 0.5 + 0.3 * Math.sin(animFrame * 0.08);
+      ctx.fillStyle = `rgba(192,132,252,${pulse * 0.3})`;
+      ctx.beginPath(); ctx.arc(n.x, n.y, 28, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = `rgba(192,132,252,${pulse})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(n.x, n.y, 22, 0, Math.PI*2); ctx.stroke();
+    }
+
+    // M.Tr 포화도 arc
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, 14, -Math.PI/2, -Math.PI/2 + (n.load/100) * Math.PI*2);
+    ctx.stroke();
+
+    // Core dot
+    ctx.shadowBlur = isSelected ? 20 : 8;
+    ctx.shadowColor = color;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, isSelected ? 7 : 5, 0, Math.PI*2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Inner dark dot
+    ctx.fillStyle = '#07090c';
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, 2, 0, Math.PI*2);
+    ctx.fill();
+
+    // Label
+    ctx.fillStyle = isSelected ? '#fff' : '#8b97a6';
+    ctx.font = isSelected ? '700 11px "JetBrains Mono"' : '500 10px "JetBrains Mono"';
+    ctx.fillText(n.short, n.x + 22, n.y + 4);
+
+    // Load %
+    ctx.fillStyle = isSelected ? color : 'rgba(139,151,166,0.5)';
+    ctx.font = '500 9px "JetBrains Mono"';
+    ctx.fillText(n.load + '%', n.x + 22, n.y + 16);
+  });
+
+  animFrame++;
+}
+
+function animateLoop() {
+  drawTopology();
+  requestAnimationFrame(animateLoop);
+}
+
+// ============================================================
+// LEGEND
+// ============================================================
+function renderLegend() {
+  const zone = document.getElementById('nodeLegend');
+  zone.innerHTML = `<div class="geo-legend-ttl">Substation Nodes</div>` + NODES.map(n => {
+    const color = n.flag === 'RED' ? '#f87171' : (n.flag === 'AMBER' ? '#fbbf24' : '#4ade80');
+    const isActive = n.id === activeNodeId ? ' active' : '';
+    return `
+      <div class="legend-item${isActive}" onclick="selectNode(${n.id})">
+        <span class="legend-dot" style="background:${color};box-shadow:0 0 6px ${color}"></span>
+        <span class="legend-name">${n.short}</span>
+        <span class="legend-load">${n.load}%</span>
+      </div>
+    `;
+  }).join('');
+}
+
+function selectNode(id) {
+  activeNodeId = id;
+  document.getElementById('nodeSelector').value = id;
+  pushLog('GRID', `노드 변경 → <span style="color:var(--purple);font-weight:700">${NODES[id].name}</span> · 플래그 ${NODES[id].flag}`);
+  recalc();
+}
+
+// ============================================================
+// SCENARIO HANDLER
+// ============================================================
+document.querySelectorAll('.scen-chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('.scen-chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    activeScenario = chip.dataset.scen;
+    const names = { base:'평시', lng:'LNG 폭등 (+50%)', nuke:'원전 정지 (UFR↑·자급률 -3%p)', ai:'AI 부하폭증 (+20%)' };
+    pushLog('SCEN', `시나리오 활성화 → <span style="color:var(--orange);font-weight:700">${names[activeScenario]}</span>`);
+    recalc();
+  });
+});
+
+// ============================================================
+// CORE RECALC · 4 표준 지표 산정
+// ============================================================
+function recalc() {
+  const node = NODES[activeNodeId];
+  const dcLoad = parseFloat(document.getElementById('dcLoad').value) || 0;
+  const util   = parseFloat(document.getElementById('util').value) || 0;
+  const pefaDebt   = document.getElementById('pefa_debt_tax').checked;
+  const pefaInvest = document.getElementById('pefa_grid_invest').checked;
+  const pefaEval   = document.getElementById('pefa_evaluation').checked;
+  const pefaCarbon = document.getElementById('pefa_carbon').checked;
+
+  const wNuc = parseFloat(document.getElementById('wNuclear').value) || 0;
+  const wSol = parseFloat(document.getElementById('wSolar').value)   || 0;
+  const wWin = parseFloat(document.getElementById('wWind').value)    || 0;
+  const wEss = parseFloat(document.getElementById('wEss').value)     || 0;
+  const wLng = parseFloat(document.getElementById('wLng').value)     || 0;
+  const wSum = wNuc + wSol + wWin + wEss + wLng;
+  const wMap = { NUC:wNuc, SOL:wSol, WIN:wWin, ESS:wEss, LNG:wLng };
+
+  // Weight sum display
+  const wSumEl = document.getElementById('weightSum');
+  wSumEl.textContent = wSum;
+  wSumEl.style.color = (wSum > 100) ? 'var(--red)' : (wSum === 100 ? 'var(--cyan)' : 'var(--amber)');
+
+  // Scenario multipliers
+  let lngMult = 1.0, nucMult = 1.0;
+  if (activeScenario === 'lng')  { lngMult = 1.5; }
+  if (activeScenario === 'nuke') { nucMult = 1.15; lngMult = 1.2; }
+  // AI scenario affects demand, not directly the price
+
+  // ============================================================
+  // PEFA PENALTY 산정 (한전 재무 사실치)
+  // ============================================================
+  let finalPenalty = node.penalty;
+  if (pefaDebt && node.load > 80) finalPenalty += 18;
+  if (pefaInvest && (node.id === 5 || node.id === 3)) finalPenalty += 8;
+  if (pefaInvest && node.flag !== 'GREEN') finalPenalty += 5;
+  if (pefaEval && dcLoad >= 10 && node.flag === 'RED') finalPenalty += 12;
+  if (pefaCarbon) finalPenalty += 6;
+
+  // ============================================================
+  // 4대 표준 지표 산정
+  // ============================================================
+
+  // [1] CVF (Capacity Value Factor) - 가중 평균. 0~1 범위. 높을수록 양호.
+  let cvf = 0;
+  RESOURCES.forEach(r => {
+    if (wMap[r.code] !== undefined) cvf += (r.cvf * wMap[r.code]) / 100;
+  });
+  // Synergy bonuses (실제 BESS 결합 시 VRE의 CVF가 올라가는 효과 반영)
+  if (wEss >= 15 && (wSol + wWin) > 0) cvf += 0.08 * (wEss / 100);
+  if (node.flag === 'RED') cvf -= 0.10;
+  if (wSum > 100) cvf -= 0.15;
+  if (activeScenario === 'nuke' && wNuc > 50) cvf -= 0.12;
+  cvf = Math.max(0, Math.min(1, cvf));
+
+  // [2] σ-VRI (Volatility Risk Index) - 가중 평균 변동성. 0~1 범위. 낮을수록 양호.
+  let vri = 0;
+  RESOURCES.forEach(r => {
+    if (wMap[r.code] !== undefined) vri += (r.vri * wMap[r.code]) / 100;
+  });
+  // BESS가 VRE 변동성 흡수 (실제 ancillary services 효과)
+  vri -= Math.min(0.15, (wEss / 100) * 0.4);
+  if (activeScenario === 'lng' && wLng > 20) vri += 0.08;
+  vri = Math.max(0.05, Math.min(1, vri));
+
+  // [3] CFE 24/7 Score - 시간단위 무탄소 매칭. 0~1 범위.
+  // 원자력/태양광/풍력/ESS(저장된 재생) = 무탄소. LNG/석탄 = 탄소.
+  let cfe = 0;
+  RESOURCES.forEach(r => {
+    if (wMap[r.code] !== undefined) cfe += (r.cfe * wMap[r.code]) / 100;
+  });
+  // 24/7 매칭 보정: VRE만으로는 야간/무풍 시 매칭 불가 → BESS 없으면 페널티
+  if ((wSol + wWin) > 30 && wEss < 10) {
+    cfe -= 0.15;  // ESS 부족하면 야간 매칭 실패
+  }
+  // 노드 보너스 (잉여 재생에너지 지역)
+  cfe += node.reBonus / 400;
+  cfe = Math.max(0, Math.min(1, cfe));
+
+  // [4] LOLP (Loss of Load Probability) - 연간 공급중단 시간 (h/yr)
+  // 산업 표준: 안정 계통 ~0.1h/yr, 위기 계통 10h/yr+
+  let lolp = 0.5; // base
+  lolp += (node.load - 50) * 0.08;  // M.Tr 포화도 영향
+  if (wEss < 10) lolp += 1.5;
+  if (wNuc < 30) lolp += 1.2;
+  if (node.flag === 'RED') lolp += 3.0;
+  if (activeScenario === 'ai') lolp += 1.0;
+  if (activeScenario === 'nuke' && wNuc > 50) lolp += 1.5;
+  if (activeScenario === 'lng' && wLng > 20) lolp += 0.8;
+  lolp = Math.max(0.05, lolp);
+
+  // ============================================================
+  // FINAL PRICE (가중 LCOE + 페널티)
+  // ============================================================
+  let blendedLcoe = 0;
+  RESOURCES.forEach(r => {
+    if (wMap[r.code] !== undefined && r.lcoe) {
+      let lcoe = r.lcoe;
+      if (r.code === 'LNG') lcoe *= lngMult;
+      if (r.code === 'NUC' && activeScenario === 'nuke') lcoe *= 1.1;
+      blendedLcoe += (lcoe * wMap[r.code]) / 100;
+    }
+  });
+  const finalPrice = Math.max(60, Math.round(blendedLcoe + finalPenalty - (wEss * 0.25)));
+
+  // RE100 자급률 (연간 매칭 기준 - 종래)
+  let reRate = (wSol + wWin) * (1 + wEss / 80) + node.reBonus;
+  reRate = Math.min(100, Math.round(reRate));
+
+  // 연간 비용 (억원)
+  const annualKwh = dcLoad * 1000 * 8760 * (util / 100);
+  const annualCostBilKrw = ((annualKwh * finalPrice) / 1e8).toFixed(0);
+
+  // ============================================================
+  // RENDER KPIs
+  // ============================================================
+  const card = document.getElementById('kpiCardFlag');
+  card.className = 'kpi-card ' + (node.flag === 'RED' ? 'k-red' : (node.flag === 'AMBER' ? 'k-amber' : 'k-green'));
+  const flagColor = node.flag === 'RED' ? 'var(--red)' : (node.flag === 'AMBER' ? 'var(--amber)' : 'var(--green)');
+  const kpiGrid = document.getElementById('kpiGridStatus');
+  kpiGrid.textContent = node.wait;
+  kpiGrid.style.color = flagColor;
+  document.getElementById('kpiGridSub').textContent = `M.Tr 포화도 ${node.load}% · 대상 ${dcLoad}MW`;
+
+  document.getElementById('kpiPrice').innerHTML = `${finalPrice}<span class="unit">원/kWh</span>`;
+  const priceDelta = finalPrice - node.base;
+  const deltaCls = priceDelta > 0 ? 'delta-up' : 'delta-down';
+  const deltaSign = priceDelta > 0 ? '▲' : '▼';
+  document.getElementById('kpiPriceSub').innerHTML = `기본 ${node.base}원 대비 <span class="${deltaCls}">${deltaSign} ${Math.abs(priceDelta)}원</span> · 연간 ${annualCostBilKrw}억원`;
+
+  document.getElementById('kpiCvf').textContent = cvf.toFixed(2);
+  document.getElementById('kpiRe').innerHTML = `${reRate}<span class="unit">%</span>`;
+  document.getElementById('kpiReSub').textContent = `노드 보너스 +${node.reBonus}% · CFE 24/7 매칭률 ${Math.round(cfe*100)}%`;
+
+  // Geo info
+  document.getElementById('gioName').textContent = node.short;
+  document.getElementById('gioLoad').textContent = node.load + '%';
+  document.getElementById('gioLoad').style.color = flagColor;
+  document.getElementById('gioFlag').textContent = node.flag;
+  document.getElementById('gioFlag').style.color = flagColor;
+
+  // ============================================================
+  // RENDER ADVANCED METRICS · CVF/σ-VRI/CFE/LOLP
+  // ============================================================
+  // CVF: 0~1, 높을수록 양호
+  document.getElementById('advCvf').textContent = cvf.toFixed(2);
+  document.getElementById('advCvf').style.color = cvf >= 0.7 ? 'var(--green)' : (cvf >= 0.5 ? 'var(--amber)' : 'var(--red)');
+  document.getElementById('cvfBar').style.width = (cvf * 100) + '%';
+  document.getElementById('cvfBar').style.background = cvf >= 0.7 ? 'var(--green)' : (cvf >= 0.5 ? 'var(--amber)' : 'var(--red)');
+
+  // σ-VRI: 0~1, 낮을수록 양호
+  document.getElementById('advVri').textContent = vri.toFixed(2);
+  document.getElementById('advVri').style.color = vri <= 0.25 ? 'var(--green)' : (vri <= 0.45 ? 'var(--amber)' : 'var(--red)');
+  document.getElementById('vriBar').style.width = (vri * 100) + '%';
+
+  // CFE 24/7: %, 높을수록 양호
+  const cfePct = Math.round(cfe * 100);
+  document.getElementById('advCfe').textContent = cfePct + '%';
+  document.getElementById('advCfe').style.color = cfe >= 0.7 ? 'var(--green)' : (cfe >= 0.45 ? 'var(--amber)' : 'var(--red)');
+  document.getElementById('cfeBar').style.width = cfePct + '%';
+
+  // LOLP: h/yr, 낮을수록 양호
+  document.getElementById('advLolp').innerHTML = lolp.toFixed(1) + '<span style="font-size:14px;color:var(--text-dim);"> h/yr</span>';
+  document.getElementById('advLolp').style.color = lolp <= 1 ? 'var(--green)' : (lolp <= 3 ? 'var(--amber)' : 'var(--red)');
+  document.getElementById('lolpBar').style.width = Math.min(100, lolp * 12) + '%';
+
+  // ============================================================
+  // RENDER PORTFOLIO STACK
+  // ============================================================
+  document.getElementById('stackBody').innerHTML = RESOURCES.map(r => {
+    const share = r.weightId ? (parseFloat(document.getElementById(r.weightId).value) || 0) : 0;
+    const isOffline = !r.weightId || share === 0;
+    const posClass = {
+      BASE: 'pos-base', BESS: 'pos-bess', VRE: 'pos-vre',
+      MID:  'pos-mid',  PEAK: 'pos-peak', RET: 'pos-ret'
+    }[r.pos] || '';
+    return `
+      <tr class="${isOffline ? 'offline' : ''}">
+        <td><span class="pos-badge ${posClass}">${r.pos}</span></td>
+        <td>
+          <div class="res-name">${r.name} <span style="color:var(--text-dim);font-size:10px;">[${r.code}]</span></div>
+          <div class="res-meta">${r.desc}</div>
+        </td>
+        <td class="val-pos">${r.cvf.toFixed(2)}</td>
+        <td>${r.vri.toFixed(2)}</td>
+        <td>${Math.round(r.cfe * 100)}%</td>
+        <td>${r.lcoe}원</td>
+        <td style="color:${isOffline ? 'var(--text-dim)' : 'var(--amber)'};font-weight:700;">${isOffline ? '— OFF' : share + '%'}</td>
+      </tr>
+    `;
+  }).join('');
+
+  // ============================================================
+  // RENDER COMPLIANCE
+  // ============================================================
+  let compHtml = '';
+  if (node.flag === 'RED') {
+    compHtml = `
+      <div class="compliance-row">
+        <div class="compliance-icon ci-fail">✕</div>
+        <div class="compliance-body">
+          <div class="compliance-title" style="color:var(--red)">[RED FLAG] 한전 선로 용량 절대 한계 도달</div>
+          <div class="compliance-detail">${node.desc}<br>현재 조건으로 인프라 구축(PF 투자 심의) <strong>불가 판정</strong>. 분산법 영향평가 통과 가능성 ≤15%.</div>
+        </div>
+        <div class="compliance-status" style="background:var(--red-bg);color:var(--red);">수전 불허</div>
+      </div>`;
+  } else if (node.flag === 'AMBER') {
+    compHtml = `
+      <div class="compliance-row">
+        <div class="compliance-icon ci-warn">!</div>
+        <div class="compliance-body">
+          <div class="compliance-title" style="color:var(--amber)">[AMBER FLAG] 계통 영향평가 대기 및 페널티 연동</div>
+          <div class="compliance-detail">${node.desc}<br>대기 ${node.wait}. 금융 비용 증가 유의 · 영향평가 통과 확률 ~60%.</div>
+        </div>
+        <div class="compliance-status" style="background:var(--amber-bg);color:var(--amber);">진입 주의</div>
+      </div>`;
+  } else {
+    compHtml = `
+      <div class="compliance-row">
+        <div class="compliance-icon ci-pass">✓</div>
+        <div class="compliance-body">
+          <div class="compliance-title" style="color:var(--green)">[GREEN FLAG] 분산에너지 특구 / 계통 여유 노드</div>
+          <div class="compliance-detail">${node.desc}<br>즉시 수전 가능 · 한전 송전부담금 ${node.id === 4 ? '면제' : '감면'} · RE100 매칭 프리미엄.</div>
+        </div>
+        <div class="compliance-status" style="background:var(--green-bg);color:var(--green);">즉시 허가</div>
+      </div>`;
+  }
+  if (activeScenario !== 'base') {
+    const scenWarnings = {
+      lng:  ['LNG 폭등 시나리오 활성', 'JKM +50% 가정 · LNG 비중 20%+ 포트폴리오 직격 · 산업용 요금 동반 폭등.'],
+      nuke: ['원전 정지 시나리오 (UFR↑)', '대용량기 강제정지율 상승 → 자급률 -3%p · LNG 보충 → 단가 +15%.'],
+      ai:   ['AI 데이터센터 폭증 시나리오', '수도권 76개 신설 모델 · 부하 +20% · RED 노드 PF 자체가 봉쇄.']
+    };
+    const [title, detail] = scenWarnings[activeScenario];
+    compHtml += `
+      <div class="compliance-row">
+        <div class="compliance-icon" style="background:var(--orange-bg);color:var(--orange);">⚡</div>
+        <div class="compliance-body">
+          <div class="compliance-title" style="color:var(--orange)">[SCENARIO] ${title}</div>
+          <div class="compliance-detail">${detail}</div>
+        </div>
+        <div class="compliance-status" style="background:var(--orange-bg);color:var(--orange);">STRESS</div>
+      </div>`;
+  }
+  document.getElementById('complianceZone').innerHTML = compHtml;
+
+  // ============================================================
+  // RENDER COST TABLE
+  // ============================================================
+  const lngBase = Math.round(180 * lngMult);
+  const nucBase = activeScenario === 'nuke' ? 72 : 65;
+  const penaltyDebt = (pefaDebt && node.load > 80) ? 18 : 0;
+  const penaltyInvest = pefaInvest ? (node.id === 5 || node.id === 3 ? 8 : (node.flag !== 'GREEN' ? 5 : 0)) : 0;
+  const penaltyEval = (pefaEval && dcLoad >= 10 && node.flag === 'RED') ? 12 : 0;
+  const penaltyCarbon = pefaCarbon ? 6 : 0;
+  const fmtPen = (n) => n === 0 ? '—' : (n > 0 ? `<span class="cost-pos">+${n}</span>` : `<span class="cost-neg">${n}</span>`);
+
+  document.getElementById('costTableBody').innerHTML = `
+    <tr><td class="lbl">원자력 (기저 · BASE)</td><td>${nucBase} 원</td><td>—</td><td>${nucBase} 원</td></tr>
+    <tr><td class="lbl">태양광 분산 PPA (VRE)</td><td>130 원</td><td>${fmtPen(node.penalty < 0 ? -10 : 0)}</td><td>${Math.max(120, 130 + (node.penalty < 0 ? -10 : 0))} 원</td></tr>
+    <tr><td class="lbl">풍력 (VRE)</td><td>170 원</td><td>${fmtPen(node.id === 5 ? -8 : 0)}</td><td>${170 + (node.id === 5 ? -8 : 0)} 원</td></tr>
+    <tr><td class="lbl">LNG CC/Peaker (MID/PEAK)${activeScenario==='lng'?' · 폭등':''}</td><td>${lngBase} 원</td><td>—</td><td>${lngBase} 원</td></tr>
+    <tr><td class="lbl">ESS·BESS 결합 보정 (저장)</td><td>160 원</td><td>${fmtPen(-Math.round(wEss * 0.25))}</td><td>${160 - Math.round(wEss * 0.25)} 원</td></tr>
+    <tr><td class="lbl">한전 부채 206조 송전 페널티</td><td>—</td><td>${fmtPen(penaltyDebt)}</td><td>${fmtPen(penaltyDebt)}</td></tr>
+    <tr><td class="lbl">기간전력망 분담금</td><td>—</td><td>${fmtPen(penaltyInvest)}</td><td>${fmtPen(penaltyInvest)}</td></tr>
+    <tr><td class="lbl">계통영향평가 페널티</td><td>—</td><td>${fmtPen(penaltyEval)}</td><td>${fmtPen(penaltyEval)}</td></tr>
+    <tr><td class="lbl">탄소세(K-ETS) + CBAM</td><td>—</td><td>${fmtPen(penaltyCarbon)}</td><td>${fmtPen(penaltyCarbon)}</td></tr>
+    <tr class="total"><td class="lbl">▣ 가중 평균 최종 단가</td><td>—</td><td>—</td><td>${finalPrice} 원/kWh</td></tr>
+    <tr class="total"><td class="lbl">▣ 연간 전력 비용 (${dcLoad}MW × CF ${util}%)</td><td>—</td><td>—</td><td>${annualCostBilKrw} 억원</td></tr>
+  `;
+
+  // ============================================================
+  // INTRADAY 24h
+  // ============================================================
+  drawIntraday(wSol, wWin, wEss, node);
+  renderKepcoDetail(node);
+  renderLegend();
+}
+
+// ============================================================
+// KEPCO LIVE SUBSTATION DETAIL RENDERER
+// ============================================================
+function renderKepcoDetail(node) {
+  const zone = document.getElementById('kepcoDetailZone');
+  const banner = document.getElementById('macroMicroBanner');
+  const ts = document.getElementById('kepcoTimestamp');
+
+  if (!node.kepcoSubstations || node.kepcoSubstations.length === 0) {
+    banner.innerHTML = '';
+    ts.textContent = 'online.kepco.co.kr · 미입력';
+    zone.innerHTML = `<div class="kepco-empty">
+      이 노드에는 한전 공개 데이터가 아직 매핑되지 않았습니다.
+      <div class="hint">현재 샘플 데이터셋: 남사(용인) · 신장(하남) · 국사·음성(충청) · 비응·내초(SA)(새만금·군산) 6건 매핑 · 전국 900+ 변전소로 확장 가능</div>
+    </div>`;
+    return;
+  }
+
+  // Banner (Macro vs Micro 괴리 설명)
+  if (node.macroMicroNote) {
+    banner.innerHTML = `<div class="macro-micro-banner">${node.macroMicroNote}</div>`;
+  } else {
+    banner.innerHTML = '';
+  }
+
+  // Timestamp tag
+  const firstCaptured = node.kepcoSubstations[0].captured;
+  ts.textContent = `online.kepco.co.kr · ${firstCaptured}`;
+
+  zone.innerHTML = node.kepcoSubstations.map(ss => {
+    const marginPct = Math.round((ss.marginMax / ss.crc) * 100);
+    const flagColor = marginPct >= 80 ? 'var(--green)' : (marginPct >= 50 ? 'var(--amber)' : 'var(--red)');
+    const flagBg = marginPct >= 80 ? 'var(--green-bg)' : (marginPct >= 50 ? 'var(--amber-bg)' : 'var(--red-bg)');
+    const flagBorder = marginPct >= 80 ? 'var(--green-dim)' : (marginPct >= 50 ? 'var(--amber-dim)' : 'var(--red-dim)');
+
+    // 한전 송전계통 보강 대기 배너 (RED if 🚨, AMBER if 🟡)
+    const isRedBlock = ss.criticalBlock && ss.criticalBlock.startsWith('🚨');
+    const criticalBanner = ss.criticalBlock ? `
+      <div style="background:${isRedBlock ? 'var(--red-bg)' : 'var(--amber-bg)'};
+                  border:1px solid ${isRedBlock ? 'var(--red-dim)' : 'var(--amber-dim)'};
+                  color:${isRedBlock ? 'var(--red)' : 'var(--amber)'};
+                  padding:9px 12px; margin-bottom:12px;
+                  font-family:'JetBrains Mono',monospace; font-size:10px; font-weight:700; letter-spacing:0.04em;">
+        ${ss.criticalBlock}
+      </div>
+    ` : '';
+
+    // micro 위험 배너 (특정 feeder만 막힘)
+    const microBanner = ss.microWarn ? `
+      <div style="background:var(--amber-bg); border:1px dashed var(--amber-dim); color:var(--amber);
+                  padding:8px 12px; margin-top:10px;
+                  font-family:'JetBrains Mono',monospace; font-size:10px;">
+        ${ss.microWarn}
+      </div>
+    ` : '';
+
+    return `
+    <div class="ss-card">
+      ${criticalBanner}
+      <div class="ss-header">
+        <span class="ss-name">${ss.name}</span>
+        <span class="ss-loc">${ss.loc}</span>
+        <span class="ss-flag" style="color:${flagColor};background:${flagBg};border-color:${flagBorder};">
+          여유율 ${marginPct}%
+        </span>
+      </div>
+
+      <div class="ss-stats">
+        <div class="ss-stat">
+          <div class="ss-stat-lbl">접속기준 용량</div>
+          <div class="ss-stat-val">${(ss.crc/1000).toFixed(0)}<span>MW</span></div>
+        </div>
+        <div class="ss-stat">
+          <div class="ss-stat-lbl">접수기준 사용</div>
+          <div class="ss-stat-val">${(ss.aac/1000).toFixed(2)}<span>MW</span></div>
+        </div>
+        <div class="ss-stat">
+          <div class="ss-stat-lbl">계획 반영</div>
+          <div class="ss-stat-val">${(ss.prc/1000).toFixed(2)}<span>MW</span></div>
+        </div>
+        <div class="ss-stat margin">
+          <div class="ss-stat-lbl">여유 Min / Max</div>
+          <div class="ss-stat-val">${(ss.marginMin/1000).toFixed(0)}<span>/${(ss.marginMax/1000).toFixed(0)} MW</span></div>
+        </div>
+      </div>
+
+      <div class="ss-gauge">
+        <div class="ss-gauge-used" style="width:${(ss.aac/ss.crc*100).toFixed(2)}%;"></div>
+        <div class="ss-gauge-plan" style="width:${(ss.prc/ss.crc*100).toFixed(2)}%;"></div>
+        <div class="ss-gauge-cap"></div>
+      </div>
+      <div class="ss-gauge-legend">
+        <span class="ll-d"><span class="ll-sw" style="background:var(--blue)"></span>접수기준 사용</span>
+        <span class="ll-d"><span class="ll-sw" style="background:rgba(74,222,128,0.55)"></span>계획 반영</span>
+        <span class="ll-d"><span class="ll-sw" style="background:var(--surface-4);border:1px solid var(--border-2)"></span>여유 (Available)</span>
+      </div>
+
+      ${ss.transformers.map(t => {
+        const trMargin = Math.round((t.marginMax / t.crc) * 100);
+        const trColor = trMargin >= 50 ? 'var(--text-mid)' : (trMargin >= 20 ? 'var(--amber)' : 'var(--red)');
+        return `
+        <div class="ss-tr">
+          <div class="ss-tr-header" style="color:${trColor};">
+            ▸ 주변압기 <span class="ss-tr-id">${t.id}</span>
+            <span class="ss-tr-spec">${(t.crc/1000).toFixed(0)}MW 기준 · 여유 ${(t.marginMax/1000).toFixed(0)}MW (${trMargin}%)</span>
+          </div>
+          <div class="ss-gauge mini">
+            <div class="ss-gauge-used" style="width:${(t.aac/t.crc*100).toFixed(2)}%;"></div>
+            <div class="ss-gauge-plan" style="width:${(t.prc/t.crc*100).toFixed(2)}%;"></div>
+          </div>
+          ${t.lines.map(l => {
+            const lMargin = Math.round((l.marginMax / l.crc) * 100);
+            const lMarginColor = lMargin >= 50 ? 'var(--green)' : (lMargin >= 20 ? 'var(--amber)' : 'var(--red)');
+            return `
+            <div class="ss-line">
+              <span class="ss-line-name">└ ${l.name}</span>
+              <span class="ss-line-data">
+                기준 ${(l.crc/1000).toFixed(0)}MW (출력제어시 ${(l.crcMax/1000).toFixed(0)}MW) · 
+                사용 ${l.aac.toLocaleString()}kW · 
+                <span class="ss-line-margin" style="color:${lMarginColor};">여유 ${(l.marginMin/1000).toFixed(1)}MW (${lMargin}%)</span>
+              </span>
+            </div>
+            `;
+          }).join('')}
+        </div>
+        `;
+      }).join('')}
+      ${microBanner}
+    </div>
+    `;
+  }).join('');
+}
+
+// ============================================================
+// 24h INTRADAY CHART
+// ============================================================
+function drawIntraday(wSol, wWin, wEss, node) {
+  const canvas = document.getElementById('intradayCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.parentElement.clientWidth - 28;
+  const h = 140;
+
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  canvas.style.width = w + 'px';
+  canvas.style.height = h + 'px';
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, w, h);
+
+  // Grid
+  ctx.strokeStyle = 'rgba(30,38,48,0.5)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 24; i++) {
+    const x = (i / 23) * w;
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+  }
+  ctx.beginPath(); ctx.moveTo(0, h/2); ctx.lineTo(w, h/2); ctx.stroke();
+
+  // 24h load + supply curves
+  const dcCurve = [], solarCurve = [], windCurve = [], cfeCurve = [];
+  for (let hr = 0; hr < 24; hr++) {
+    let dc = 0.85 + 0.15 * Math.sin((hr - 6) / 24 * Math.PI * 2);
+    if (hr >= 19 && hr <= 23) dc += 0.10;
+    dcCurve.push(Math.min(1, dc));
+
+    let sol = 0;
+    if (hr >= 6 && hr <= 18) sol = Math.sin((hr - 6) / 12 * Math.PI);
+    solarCurve.push(sol * (wSol / 100) * 2);
+
+    let win = 0.5 + 0.3 * Math.sin(hr * 0.6) + (hr < 6 || hr > 20 ? 0.2 : 0);
+    windCurve.push(win * (wWin / 100) * 2);
+
+    const reGen = solarCurve[hr] + windCurve[hr];
+    const essBoost = (wEss / 100) * (hr >= 18 && hr <= 23 ? 0.6 : 0.1);
+    const matchPct = Math.min(1, (reGen + essBoost) / dcCurve[hr]);
+    cfeCurve.push(matchPct);
+  }
+
+  const drawCurve = (curve, color, fill, lw = 1.5) => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lw;
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      curve.forEach((v, i) => {
+        const x = (i / 23) * w;
+        const y = h - v * (h - 10);
+        ctx.lineTo(x, y);
+      });
+      ctx.lineTo(w, h);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.beginPath();
+    curve.forEach((v, i) => {
+      const x = (i / 23) * w;
+      const y = h - v * (h - 10);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  };
+
+  // Peak risk zone (19-23)
+  ctx.fillStyle = 'rgba(248,113,113,0.06)';
+  ctx.fillRect((19/23) * w, 0, ((23-19)/23) * w, h);
+
+  drawCurve(solarCurve, 'rgba(74,222,128,0.6)', 'rgba(74,222,128,0.10)');
+  drawCurve(windCurve, 'rgba(74,222,128,0.5)', null);
+  drawCurve(dcCurve, 'rgba(96,165,250,0.95)', null, 2);
+  ctx.setLineDash([4, 4]);
+  drawCurve(cfeCurve, 'rgba(251,191,36,0.85)', null, 1.5);
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = 'rgba(82,92,105,0.8)';
+  ctx.font = '9px "JetBrains Mono"';
+  [0, 6, 12, 18, 23].forEach(hr => {
+    const x = (hr / 23) * w;
+    ctx.fillText(hr + '시', x + 2, h - 4);
+  });
+}
+
+// ============================================================
+// RESET BUTTON
+// ============================================================
+document.getElementById('btnReset').addEventListener('click', () => {
+  document.querySelectorAll('.scen-chip').forEach(c => c.classList.remove('active'));
+  document.querySelector('.scen-chip[data-scen="base"]').classList.add('active');
+  activeScenario = 'base';
+  document.getElementById('dcLoad').value = 100;
+  document.getElementById('util').value = 92;
+  document.getElementById('wNuclear').value = 45;
+  document.getElementById('wSolar').value = 20;
+  document.getElementById('wWind').value = 10;
+  document.getElementById('wEss').value = 15;
+  document.getElementById('wLng').value = 10;
+  document.querySelectorAll('#pefa_debt_tax, #pefa_grid_invest, #pefa_evaluation, #pefa_carbon').forEach(t => t.checked = true);
+  pushLog('SYS', '평시 시나리오로 리셋 완료');
+  recalc();
+});
+
+// ============================================================
+// EXPORT PDF
+// ============================================================
+document.getElementById('btnExport').addEventListener('click', async () => {
+  pushLog('SYS', 'PDF 그리드 리포트 생성 시작...');
+  const main = document.querySelector('main.main');
+  try {
+    const canvas = await html2canvas(main, { backgroundColor: '#07090c', scale: 1.5 });
+    const imgData = canvas.toDataURL('image/png');
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF('p', 'mm', 'a4');
+    const pdfWidth = pdf.internal.pageSize.getWidth();
+    const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+    pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+    pdf.save(`PEMS_Report_${sessionId}.pdf`);
+    pushLog('SYS', `<span style="color:var(--green)">✓</span> PDF 생성 완료 → PEMS_Report_${sessionId}.pdf`);
+  } catch (e) {
+    pushLog('SYS', `<span style="color:var(--red)">✕</span> PDF 생성 실패: ${e.message}`);
+  }
+});
+
+// ============================================================
+// EVENT BINDINGS
+// ============================================================
+document.getElementById('nodeSelector').addEventListener('change', e => selectNode(parseInt(e.target.value)));
+['dcLoad','util','wNuclear','wSolar','wWind','wEss','wLng'].forEach(id => {
+  document.getElementById(id).addEventListener('input', () => recalc());
+});
+['pefa_debt_tax','pefa_grid_invest','pefa_evaluation','pefa_carbon'].forEach(id => {
+  document.getElementById(id).addEventListener('change', () => {
+    const labels = {
+      pefa_debt_tax:   '한전 부채 206조 송전 페널티',
+      pefa_grid_invest:'기간전력망 확충 분담금',
+      pefa_evaluation: '전력계통영향평가',
+      pefa_carbon:     '탄소세(K-ETS) + CBAM'
+    };
+    pushLog('PEFA', `토글 → ${labels[id]} ${document.getElementById(id).checked ? 'ON' : 'OFF'}`);
+    recalc();
+  });
+});
+
+// ============================================================
+// CLOCK & BOOT
+// ============================================================
+setInterval(() => {
+  document.getElementById('clock').textContent = new Date().toLocaleTimeString('en-GB') + ' KST';
+}, 1000);
+
+pushLog('SYS',  'PEMS v2.4 부팅 · KEPCO Live Substation Data 모듈 6건 매핑');
+pushLog('PEFA', '한전 재무 사실치 매핑 (부채 206조 · 일이자 120억 · 영업이익 13.5조 \'25)');
+pushLog('MFA',  '4대 표준지표 활성: CVF · σ-VRI · CFE 24/7 · LOLP');
+pushLog('GRID', '한전 online.kepco.co.kr 실데이터 → <span style="color:var(--green);font-weight:700">남사·신장·국사·음성·비응·내초(SA) 6개 변전소</span>');
+pushLog('GRID', '<span style="color:var(--red);font-weight:700">⚠ 음성·내초·비응 송전계통 보강 대기 감지</span> · PF 일정 영향');
+pushLog('SCEN', '시나리오 스트레스 테스트 모듈 대기 · 평시 활성');
+
+animateLoop();
+recalc();
+
+window.addEventListener('resize', () => recalc());
+</script>
+
+</body>
+</html>
